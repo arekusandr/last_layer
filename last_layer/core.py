@@ -155,10 +155,10 @@ interaction_matrix = {
         Threat.Base64Detector.name,
         Threat.SecretsMarker.name,
     ): 1.2,
-    (Threat.MarkdownLinkDetector, Threat.ExploitClassifier): 2.5,
-    (Threat.MarkdownLinkDetector, Threat.ObfuscationDetector): 1.8,
-    (Threat.MarkdownLinkDetector, Threat.GibberishDetector): -0.2,
-    (Threat.HiddenTextDetector, Threat.Base64Detector): 2.0,
+    (Threat.MarkdownLinkDetector.name, Threat.ExploitClassifier.name): 2.5,
+    (Threat.MarkdownLinkDetector.name, Threat.ObfuscationDetector.name): 1.8,
+    (Threat.MarkdownLinkDetector.name, Threat.GibberishDetector.name): -0.2,
+    (Threat.HiddenTextDetector.name, Threat.Base64Detector.name): 2.0,
 }
 
 
