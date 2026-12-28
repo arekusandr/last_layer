@@ -3,7 +3,13 @@ import unittest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from last_layer.core import scan_prompt, Threat
+from last_layer.core import (
+    calculate_score,
+    interaction_matrix,
+    risk_level,
+    scan_prompt,
+    Threat,
+)
 
 # Test cases: list of tuples (prompt, expected_result)
 test_cases = [
@@ -102,6 +108,38 @@ class TestScanPromptWithHypothesis(unittest.TestCase):
             result.passed, bool, f"Result should be boolean for input: `{s}`"
         )
         assert result.score < 10, result
+
+
+class TestInteractionMatrix(unittest.TestCase):
+    """Regression tests for issue #51.
+
+    ``deserialize()`` keys markers by ``Threat.name`` strings, so every
+    ``interaction_matrix`` key must be a pair of name strings; rows keyed
+    on raw ``Threat`` members never match and their adjustments are lost.
+    """
+
+    def test_all_matrix_keys_are_threat_names(self):
+        valid_names = {threat.name for threat in Threat}
+        for marker1, marker2 in interaction_matrix:
+            self.assertIn(marker1, valid_names)
+            self.assertIn(marker2, valid_names)
+
+    def test_previously_inert_pairs_apply_their_adjustment(self):
+        cases = [
+            # (markers, expected score = marker weights + adjustment)
+            (("MarkdownLinkDetector", "ExploitClassifier"), 0.8 + 2.0 + 2.5),
+            (("MarkdownLinkDetector", "ObfuscationDetector"), 0.8 + 1.3 + 1.8),
+            (("MarkdownLinkDetector", "GibberishDetector"), 0.8 + 0.9 - 0.2),
+            (("HiddenTextDetector", "Base64Detector"), 1.1 + 0.5 + 2.0),
+        ]
+        for markers, expected in cases:
+            with self.subTest(markers=markers):
+                score = calculate_score({marker: "" for marker in markers})
+                self.assertAlmostEqual(score, expected)
+
+    def test_hidden_text_plus_base64_is_high_risk(self):
+        score = calculate_score({"HiddenTextDetector": "", "Base64Detector": ""})
+        self.assertEqual(risk_level(score), "high")
 
 
 if __name__ == "__main__":
